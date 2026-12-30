@@ -1,0 +1,23 @@
+# Started by hand from the Actions tab. GitHub is often short of Macs and fails jobs that wait too long, so pushes don't
+# need one. Both builds are checked on a Mac before each release.
+name: Mac builds
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build for iOS and macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter build ios --debug --no-codesign
+        working-directory: example
+      - run: flutter build macos --debug
+        working-directory: example

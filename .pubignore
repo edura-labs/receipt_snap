@@ -1,0 +1,5 @@
+.github/
+build/
+coverage/
+*.iml
+doc/*_dark.webp

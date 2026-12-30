@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: oldest, flutter: 3.27.0}
+          - {name: stable, flutter: ""}
+    name: Flutter ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ matrix.flutter }}
+          cache: true
+      - run: flutter pub get
+      - if: matrix.name == 'stable'
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Analyze
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter analyze | tee analyze.txt || { grep '•' analyze.txt | sed 's/^ */::error::/'; exit 1; }
+      - run: flutter test --file-reporter json:tests.json
+      - name: Name the tests that failed
+        if: failure() && hashFiles('tests.json') != ''
+        run: |
+          jq -rs '
+            (map(select(.type == "testStart") | {key: (.test.id | tostring), value: .test.name}) | from_entries) as $names
+            | (map(select(.type == "print" or .type == "error")) | group_by(.testID)[]
+              | select(any(.type == "error"))
+              | "::error title=\($names[.[0].testID | tostring])::" + (map(.message // .error) | join("\n") | .[0:1500] | gsub("%"; "%25") | gsub("\r?\n"; "%0A")))
+          ' tests.json
+      - run: flutter test
+        working-directory: example
+      - name: Score the package as pub.dev does
+        if: matrix.name == 'stable'
+        shell: bash
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq webp
+          dart pub global activate pana
+          dart pub global run pana --no-warning --exit-code-threshold 0 . | tee pana.txt | tail -60 || lost=1
+          echo "::notice::$(grep Points pana.txt)"
+          grep -A 12 '\[[x~]\]' pana.txt | head -40 | jq -Rrs '"::notice title=Points lost::" + (gsub("%"; "%25") | gsub("\n"; "%0A"))' || true
+          exit ${lost:-0}
+      - name: Build the example for the web with WebAssembly
+        if: matrix.name == 'stable'
+        working-directory: example
+        run: |
+          flutter build web --wasm
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Android, os: ubuntu-latest, build: apk --debug}
+          - {name: Linux, os: ubuntu-latest, build: linux --debug}
+          - {name: Windows, os: windows-latest, build: windows --debug}
+    name: Build for ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - if: matrix.name == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq clang cmake ninja-build pkg-config libgtk-3-dev
+      - run: flutter build ${{ matrix.build }}
+        working-directory: example

@@ -1,0 +1,41 @@
+name: receipt_snap
+description: >-
+  Turns a receipt, or any other widget, into a sharp PNG to save or share. It can be off the screen and much taller
+  than it, and its images are waited for.
+version: 0.1.0
+homepage: https://github.com/edura-labs/receipt_snap
+repository: https://github.com/edura-labs/receipt_snap
+issue_tracker: https://github.com/edura-labs/receipt_snap/issues
+topics:
+  - screenshot
+  - image
+  - receipt
+  - share
+  - png
+
+screenshots:
+  - description: A receipt that was never on the screen becomes an image to share.
+    path: doc/receipt_light.webp
+  - description: A statement much taller than the screen becomes one image.
+    path: doc/tall_light.webp
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ">=5.0.0 <7.0.0"
+  flutter_test:
+    sdk: flutter
+
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  web:
+  windows:
